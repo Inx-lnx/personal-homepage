@@ -4,7 +4,7 @@
 
 当前是 **V4**（已发布：<https://Inx-lnx.github.io/personal-homepage/>），视觉为**深空科技风 + 紫青渐变强调**：
 全屏深色首屏（打字机进场）、玻璃拟态卡片与 Bento 介绍区、经历时间线 / Now 两个内容区块、
-花瓣拼图相册（点击灯箱放大：内联小图 → 过渡图 → 高清图三级渐进）、终端式数字分身（53 条本地知识库）、像素化过渡页脚；字体已本地子集化托管，不依赖 Google Fonts；并带 Service Worker，断网也能打开。
+花瓣拼图相册（点击灯箱放大：内联小图 → 过渡图 → 高清图三级渐进）、终端式数字分身（DeepSeek 大模型驱动，经 Supabase Edge Function 代理；断网 / 未配置时自动降级为 53 条本地知识库）、像素化过渡页脚；字体已本地子集化托管，不依赖 Google Fonts；并带 Service Worker，断网也能打开。
 
 ## 项目结构
 
@@ -19,13 +19,13 @@
   sw.js               # Service Worker：离线缓存（必须放在站点根目录）
   assets/
     style.css         # 深空科技风设计系统（响应式 + 减少动态效果支持）
-    app.js            # 数字分身（53 条本地知识库）+ 反馈提交 + 相册灯箱 + 进场动画 + 背景音乐 + 平滑光标 + 内容保护 + SW 注册
+    app.js            # 数字分身（大模型优先 + 53 条本地知识库降级）+ 反馈提交 + 相册灯箱 + 进场动画 + 背景音乐 + 平滑光标 + 内容保护 + SW 注册
     i18n.js           # 中英文案字典
-    twin-en.js        # 数字分身的英文知识库：53 条，与中文表一一对应
+    twin-en.js        # 数字分身的英文知识库（降级层）：53 条，与中文表一一对应
     lang.js           # 语言引擎：检测 / 应用 / 切换 / 记忆
     cool-mode.js      # cool 输入彩蛋：粒子特效
     meteors.js        # 流星雨背景
-    config.js         # Supabase 公开配置 + 背景音乐配置 + 内容保护开关
+    config.js         # Supabase 公开配置 + 数字分身大模型代理地址 + 背景音乐配置 + 内容保护开关
     avatar.jpg        # 头像原图（保留作母版，页面不再直接引用）
     avatar-preview.jpg# 头像显示图（首屏加载用，长边 1000px）
     og-cover.png      # 分享卡片封面（og:image）
@@ -44,6 +44,9 @@
     localize_fonts.py          # 旧方案：整块搬 Google 的分块字体（已被 subset_fonts.py 取代）
   supabase/
     schema.sql        # 反馈表建表 + RLS 策略
+    functions/
+      twin-chat/
+        index.ts      # 数字分身的大模型代理（Edge Function）：密钥只存服务端 Secrets
   .github/workflows/
     keep-supabase-alive.yml    # 每天探活一次，防止 Supabase 免费项目被自动暂停
   versions/           # 历史版本记录：截图 + 源码备份 + 说明（v1 / v2 / v3 / v4）
@@ -315,7 +318,7 @@ allowedHosts: ["inx-lnx.github.io"],
 
 ## 说明
 
-- 数字分身是本地内置知识库：纯前端、不联网、不收集任何信息。
+- 数字分身由 DeepSeek 大模型驱动（经 Supabase Edge Function 代理，API 密钥只存服务端 Secrets，前端与仓库均不可见）；断网、代理未部署或调用失败时自动降级为本地内置知识库，任何情况下都不收集访客信息。
 - 当前是 **V4**（已发布上线：<https://Inx-lnx.github.io/personal-homepage/>）；从 V1 起每一版的截图与源码备份都放在 `versions/` 下（现有 `v1` / `v2` / `v3` / `v4`）。
 
 ## 中英文切换
@@ -359,11 +362,27 @@ HTML 里不写脚本，只挂属性（`lang.js` 启动时扫一遍，每次切�
 
 跟中文一样在 `assets/twin-en.js` 里改，但有两条硬规矩：`followups` 必须与目标条目的 `ask` **逐字一致**（追问按钮就是拿这串字去提问的）；`keys` 全小写、撇号和空格会被 `normQ` 去掉（所以写 `whats` 而不是 `what's`），另外别用太短的词当命中词，容易误伤别的问法。
 
-## 数字分身怎么改（V4：53 条本地知识库）
+## 数字分身怎么改（V5：大模型驱动 + 本地知识库降级）
 
-### 知识库在哪儿
+### 架构（先读这段）
 
-打开 `assets/app.js`，最顶上的 `TWIN_KB` 就是全部问答内容，一条一个对象：
+数字分身现在是两层：
+
+1. **大模型层（默认）**：访客提问 → 前端 `assets/app.js` 的 `askLLM()` → Supabase Edge Function `supabase/functions/twin-chat/index.ts` → DeepSeek。API 密钥只存在 Supabase 服务端的 Secrets 里（`DEEPSEEK_API_KEY`），前端与仓库都拿不到。函数内置了中英文两套人格设定（就是分身能说的全部事实），并做了 Origin 白名单、单 IP 限流、长度与 token 上限。
+2. **本地知识库层（降级）**：断网、函数未部署 / 未配置（`config.js` 的 `twinApi` 留空）、调用失败时，自动回到 `TWIN_KB` 的 53 条关键词匹配，访客无感。故意不带 `ask` 的彩蛋条目（如 moonlight）永远走本地，不经过大模型。
+
+**部署大模型层（一次性，约 3 分钟，网页上就能完成）**：
+
+1. Supabase 控制台 → 左侧 **Edge Functions** → **Create a new function** → 名称填 `twin-chat` → 把 `supabase/functions/twin-chat/index.ts` 全文粘贴进在线编辑器 → **Deploy**。
+2. **Edge Functions → Secrets**（或 Project Settings → Edge Functions）→ 添加 `DEEPSEEK_API_KEY` = 你的 DeepSeek API Key。
+3. 刷新主页问一句即可。想换模型 / 服务商：加 Secrets `LLM_BASE_URL` / `LLM_MODEL` 即可，任何 OpenAI 兼容接口都行。
+4. 防刷提醒：函数里只有轻量限流，建议在 DeepSeek 控制台给这个 key 设每月用量上限。
+
+改「分身知道什么」：改 `index.ts` 里的 `SYSTEM_ZH` / `SYSTEM_EN`（大模型层）+ 下面这张知识库表（降级层），两边口径要一致。
+
+### 降级知识库在哪儿
+
+打开 `assets/app.js`，最顶上的 `TWIN_KB_ZH` 就是降级层的全部问答内容，一条一个对象：
 
 ```js
 { id:"who",                                 // 唯一标识，不要重复

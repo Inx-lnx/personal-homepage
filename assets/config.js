@@ -35,6 +35,12 @@ window.SITE_CONFIG = {
   // www.inx-lnx.github.io 也算授权）。本地预览不需要写在这里。
   allowedHosts: ["inx-lnx.github.io"],
 
+  // ---- 数字分身 · 大模型接入（实现见 app.js 的 askLLM，服务端见 supabase/functions/twin-chat/）----
+  // 通过 Supabase Edge Function 代理调用 DeepSeek：API 密钥只存在 Supabase 服务端
+  // 的 Secrets 里，前端和仓库里都看不到。这里只填「你自己项目的」函数地址，是公开的。
+  // 把 twinApi 改成空字符串 ""，数字分身就回到「纯前端本地知识库」模式（不联网）。
+  twinApi: "https://hdlerlnlmzovzgrbzarm.supabase.co/functions/v1/twin-chat",
+
   // ---- 背景音乐（实现见 app.js 的 initBackgroundMusic，样式见 style.css 末尾）----
   // 用法：把你的 mp3 放进 assets/music/ 目录。
   //       默认约定文件名就是 bgm.mp3，所以直接改名成 bgm.mp3 丢进去即可，不用改代码；

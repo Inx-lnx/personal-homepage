@@ -15,9 +15,9 @@ window.SITE_I18N = {
   zh: {
     // ---------- <head> ----------
     "meta.title": "崇施涵 · 天津大学 | 个人主页",
-    "meta.description": "崇施涵的个人主页：天津大学计算机科学与技术专业在读，正在高数、英语和 AI 应用三线推进。站内有学习经历、生活相册，还有一个纯前端本地知识库「数字分身」，可以直接向它提问。",
+    "meta.description": "崇施涵的个人主页：天津大学计算机科学与技术专业在读，正在高数、英语和 AI 应用三线推进。站内有学习经历、生活相册，还有一个由大模型驱动的「数字分身」，可以直接向它提问。",
     "meta.ogTitle": "崇施涵 · 天津大学 | 个人主页",
-    "meta.ogDescription": "天津大学计算机科学与技术专业在读，正在高数、英语和 AI 应用三线推进。站内有一个纯前端本地知识库「数字分身」，可以直接向它提问。",
+    "meta.ogDescription": "天津大学计算机科学与技术专业在读，正在高数、英语和 AI 应用三线推进。站内有一个由大模型驱动的「数字分身」，可以直接向它提问。",
     "meta.ogImageAlt": "崇施涵的个人主页封面",
     "meta.ogLocale": "zh_CN",
     "site.name": "崇施涵",
@@ -62,7 +62,7 @@ window.SITE_I18N = {
     "journey.2.title": "让它好看，也让它动起来",
     "journey.2.copy": "补上响应式断点、滚动进场动画、花瓣式相册与灯箱，同时把字体换成本地托管，不再依赖外部 CDN。",
     "journey.3.title": "接上数据库与数字分身",
-    "journey.3.copy": "用 Supabase 做了带 RLS 权限的反馈系统，又加上纯前端的数字分身——现在它应付得了五十多个问题，答不上来还会推荐你换个问法。",
+    "journey.3.copy": "用 Supabase 做了带 RLS 权限的反馈系统，又给数字分身接上了 DeepSeek 大模型——它能自由回答关于我的问题，断网时自动降级回本地知识库。",
     "journey.4.title": "补齐「上线之后才想起来」的细节",
     "journey.4.copy": "分享卡片、站点图标、结构化数据与 SEO 一并补上。从这一版起，主页才真正像一张对外的名片，而不只是作业。",
 
@@ -97,7 +97,7 @@ window.SITE_I18N = {
 
     // ---------- 数字分身 ----------
     "chat.title": "想了解更多？<br /><em>直接问我。</em>",
-    "chat.copy": "数字分身是我的一本本地小抄：学习、AI、经历、作品、兴趣、联系方式、这站怎么做出来的，都能问。<br /><small class=\"chat-note\">纯前端本地知识库 · 不联网 · 不收集任何信息</small>",
+    "chat.copy": "数字分身现在由大模型驱动：学习、AI、经历、作品、兴趣、联系方式、这站怎么做出来的，都能随便问。<br /><small class=\"chat-note\">DeepSeek 大模型驱动 · 断网自动切回本地知识库 · 不收集任何信息</small>",
     "chat.quick.study": "学习",
     "chat.quick.work": "作品",
     "chat.quick.hobby": "兴趣",
@@ -171,7 +171,7 @@ window.SITE_I18N = {
 
     // ---------- 运行时提示（JS 用） ----------
     "js.welcome": "你好呀！我是崇施涵的数字分身，关于学习、AI、兴趣都可以问我～",
-    "js.fallback": "这个问题超出我的小抄范围了（我是一页不联网的本地知识库，不是万能 AI）。要不咱换个方向——下面这几个我保证答得上来。",
+    "js.fallback": "这题我暂时接不住（大模型没连上，本地小抄里也没记）。要不咱换个方向——下面这几个我保证答得上来。",
     "js.fallbackFollowups": ["你是谁？", "你最近在做什么？", "你会做什么？", "怎么联系你？"],
     "js.typed": ["高数 · 英语 · AI 应用", "练习编程中", "听着音乐学习", "会打羽毛球", "爱看二次元", "把主页迭代到 V4"],
     "js.lightbox.label": "照片查看",
@@ -194,9 +194,9 @@ window.SITE_I18N = {
   en: {
     // ---------- <head> ----------
     "meta.title": "Chong Shihan · Tianjin University | Personal Homepage",
-    "meta.description": "The personal homepage of Chong Shihan — studying Computer Science at Tianjin University, currently pushing on three fronts: calculus, English, and AI applications. Includes a learning timeline, a photo gallery, and a purely front-end 'digital twin' you can ask questions.",
+    "meta.description": "The personal homepage of Chong Shihan — studying Computer Science at Tianjin University, currently pushing on three fronts: calculus, English, and AI applications. Includes a learning timeline, a photo gallery, and an LLM-powered 'digital twin' you can ask questions.",
     "meta.ogTitle": "Chong Shihan · Tianjin University | Personal Homepage",
-    "meta.ogDescription": "Studying Computer Science at Tianjin University, currently pushing on calculus, English, and AI applications. There's a purely front-end 'digital twin' on the site you can ask questions.",
+    "meta.ogDescription": "Studying Computer Science at Tianjin University, currently pushing on calculus, English, and AI applications. There's an LLM-powered 'digital twin' on the site you can ask questions.",
     "meta.ogImageAlt": "Chong Shihan's personal homepage cover",
     "meta.ogLocale": "en_US",
     "site.name": "Chong Shihan",
@@ -241,7 +241,7 @@ window.SITE_I18N = {
     "journey.2.title": "Making it look good, then making it move",
     "journey.2.copy": "Added responsive breakpoints, scroll-in animations, the petal gallery with a lightbox, and moved fonts to local hosting instead of an external CDN.",
     "journey.3.title": "Wiring up a database and a digital twin",
-    "journey.3.copy": "Built a feedback system on Supabase with row-level security, then added a purely front-end digital twin — it now handles 50-plus questions and suggests another angle when it can't answer.",
+    "journey.3.copy": "Built a feedback system on Supabase with row-level security, then wired the digital twin to a real LLM (DeepSeek) — it answers questions about me freely, and falls back to a local knowledge base when offline.",
     "journey.4.title": "Filling in the after-launch details",
     "journey.4.copy": "Share cards, favicons, structured data, and SEO all came next. From this version on, the site finally felt like a public calling card rather than homework.",
 
@@ -276,7 +276,7 @@ window.SITE_I18N = {
 
     // ---------- 数字分身 ----------
     "chat.title": "Want to know more?<br /><em>Just ask me.</em>",
-    "chat.copy": "The digital twin is my local cheat sheet: ask about my studies, AI, background, projects, hobbies, contact info, or how this site was built.<br /><small class=\"chat-note\">Pure front-end knowledge base · No network calls · Nothing collected</small>",
+    "chat.copy": "The digital twin is now powered by a real LLM: ask about my studies, AI, background, projects, hobbies, contact info, or how this site was built.<br /><small class=\"chat-note\">Powered by DeepSeek · Falls back to a local knowledge base when offline · Nothing collected</small>",
     "chat.quick.study": "Study",
     "chat.quick.work": "Work",
     "chat.quick.hobby": "Interests",
@@ -351,7 +351,7 @@ window.SITE_I18N = {
 
     // ---------- 运行时提示（JS 用） ----------
     "js.welcome": "Hi! I'm Chong Shihan's digital twin. Ask me about his studies, AI, or hobbies.",
-    "js.fallback": "That's outside my cheat sheet — I'm a local knowledge base with no network access, not a general-purpose AI. Let's try another angle: I can definitely answer these.",
+    "js.fallback": "I can't field that one right now — the model is unreachable and my local cheat sheet doesn't cover it. Try another angle; I can definitely answer these.",
     "js.fallbackFollowups": ["Who are you?", "What are you up to lately?", "What can you do?", "How can I reach you?"],
     "js.typed": ["Calculus · English · AI apps", "Practicing code", "Studying with music on", "Plays badminton", "Into anime", "Iterating this site"],
     "js.lightbox.label": "Photo viewer",

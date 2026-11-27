@@ -1,7 +1,15 @@
 // ============================================================
-// 数字分身 · 本地知识库（纯前端：不联网、不收集、不上传任何信息）
+// 数字分身 · 本地知识库（降级层）
 //
-// 想改回答内容，只需要改下面这一张表，每条形如：
+// 当前架构：访客提问 → 优先调大模型（DeepSeek，经 Supabase Edge Function
+//   代理，密钥在服务端，见 askLLM 与 supabase/functions/twin-chat/）；
+//   大模型不可用 / 断网 / 未配置 twinApi → 自动降级为下面这张本地表的
+//   关键词匹配，保证任何情况下都有话说、不收集任何信息。
+//
+// 这张表现在有两个用途：
+//   1. 降级回答：大模型挂掉时的兜底（答案仍从这里出）；
+//   2. 交互素材：输入联想、快捷提问、答完后的「追问推荐」仍从表里取。
+// 想改降级回答内容，只需要改这张表，每条形如：
 //   { id:"who",                          // 唯一标识，追问按钮用它定位
 //     ask:"你是谁？",                     // 自然问法：输入联想 + 未命中时的推荐问题
 //     keys:["你是谁","你的名字"],          // 命中词：访客问题里出现任意一个就算命中
@@ -89,16 +97,17 @@ const tList=(key,fallback)=>{const v=window.I18N?window.I18N.t(key):"";return Ar
 // 两张表 id 完全对应，所以匹配、追问、输入联想都不用分语言写两套。
 let TWIN_KB=window.I18N&&window.I18N.lang==="en"&&window.TWIN_KB_EN?window.TWIN_KB_EN:TWIN_KB_ZH;
 
-// 一条都没命中时的兜底：先认怂，再给 4 个「肯定答得上」的问题
+// 一条都没命中时的兜底（现在只有大模型也没答上时才会出现）：先认怂，再给 4 个「肯定答得上」的问题
 let FALLBACK={
   id:"fallback",
-  answer:"这个问题超出我的小抄范围了（我是一页不联网的本地知识库，不是万能 AI）。要不咱换个方向——下面这几个我保证答得上来。",
+  answer:"这题我暂时接不住（大模型没连上，本地小抄里也没记）。要不咱换个方向——下面这几个我保证答得上来。",
   followups:["你是谁？","你最近在做什么？","你会做什么？","怎么联系你？"]
 };
 // ============================================================
 // 数字分身 · 交互引擎
-// 能力：打分匹配 / 逐字打字动画 / 回答后可点链接 / 追问推荐 /
-//       未命中给「换个问法」/ 输入联想（↑↓ 选择）/ 清空重来
+// 能力：大模型回答（优先）/ 本地知识库打分匹配（降级）/ 逐字打字动画 /
+//       回答后可点链接 / 追问推荐 / 未命中给「换个问法」/
+//       输入联想（↑↓ 选择）/ 清空重来
 // 样式见 style.css 末尾的「数字分身（Digital Twin）」一段
 // 节点见 index.html 的 <section id="chat">
 // ============================================================
@@ -164,24 +173,71 @@ function renderFollowups(list){
   chatBox.appendChild(box);chatBox.scrollTop=chatBox.scrollHeight;
 }
 
-// 提问主流程：用户气泡 → 思考中 → 打字 → 链接化 → 推荐追问
+// ---------- 大模型接入 ----------
+// 通过 Supabase Edge Function 代理调 DeepSeek（地址在 config.js 的 twinApi，
+// 密钥只存在服务端）。未配置 / 断网 / 调用失败 → 自动降级回本地知识库，
+// 访客无感。调大模型时把当前界面语言一起发过去，英文站就用英文人格回答。
+const twinApiUrl=(window.SITE_CONFIG&&typeof window.SITE_CONFIG.twinApi==="string")?window.SITE_CONFIG.twinApi.trim():"";
+const twinApiEnabled=!!twinApiUrl&&twinApiUrl.indexOf("YOUR_")!==0;
+
+function askLLM(q){
+  const ctrl=new AbortController();
+  const timer=setTimeout(()=>ctrl.abort(),15000); // 15 秒没答就当它挂了，走降级
+  return fetch(twinApiUrl,{
+    method:"POST",
+    headers:{
+      "Content-Type":"application/json",
+      // Edge Function 默认校验 JWT：带上公开的 anon key 即可通过网关（与反馈提交同一套做法）
+      apikey:window.SITE_CONFIG.supabaseAnonKey,
+      Authorization:"Bearer "+window.SITE_CONFIG.supabaseAnonKey
+    },
+    body:JSON.stringify({q,lang:window.I18N?window.I18N.lang:"zh"}),
+    signal:ctrl.signal
+  }).then(res=>{
+    if(!res.ok)throw new Error("HTTP "+res.status);
+    return res.json();
+  }).then(data=>{
+    const answer=data&&typeof data.answer==="string"?data.answer.trim():"";
+    if(!answer)throw new Error("empty answer");
+    return answer.slice(0,800);
+  }).finally(()=>clearTimeout(timer));
+}
+
+// 提问主流程：用户气泡 → 思考中 →（大模型 / 本地知识库）→ 打字 → 链接化 → 推荐追问
 function ask(question){
   const q=String(question||"").trim();
   if(!q||!chatBox)return;
   addMsg(q,"user");
   if(chatText)chatText.value="";
   hideSuggest();
-  const entry=matchEntry(q)||FALLBACK;
+  // 本地匹配照常跑一次：降级时它就是答案；走大模型时，命中的条目提供「追问推荐」
+  const entry=matchEntry(q);
+  const local=entry||FALLBACK;
   const bubble=addMsg("…","bot");
   if(!bubble)return;
   bubble.classList.add("is-thinking");
-  setTimeout(()=>{
+  const show=(answer,followups)=>{
     bubble.classList.remove("is-thinking");
-    typeInto(bubble,entry.answer,()=>{
-      bubble.innerHTML=decorate(entry.answer);
-      renderFollowups(entry.followups);
+    typeInto(bubble,answer,()=>{
+      bubble.innerHTML=decorate(answer);
+      renderFollowups(followups);
     });
-  },300+Math.random()*260);
+  };
+  const useLocal=()=>show(local.answer,local.followups);
+  // 三类情况走本地，其余交给大模型：
+  //   1. 没配大模型或已断网——保持原来的本地节奏（先装思考 0.3~0.56 秒再答）；
+  //   2. 命中的是「故意不带 ask」的彩蛋条目（如 moonlight）——这是本地专属触发，
+  //      大模型不知道也不该知道，必须本地回答。
+  if(!twinApiEnabled||!navigator.onLine||(entry&&!entry.ask)){
+    setTimeout(useLocal,300+Math.random()*260);
+    return;
+  }
+  askLLM(q).then(answer=>{
+    show(answer,(entry&&entry.followups)||FALLBACK.followups);
+  }).catch(err=>{
+    console.warn("[twin] 大模型调用失败，已降级本地知识库：",err);
+    useLocal();
+  });
 }
 
 // 清空重来：只留一条欢迎气泡
@@ -698,7 +754,7 @@ if(window.I18N){
     WELCOME=t("js.welcome","你好呀！我是崇施涵的数字分身，关于学习、AI、兴趣都可以问我～");
     FALLBACK={
       id:"fallback",
-      answer:t("js.fallback","这个问题超出我的小抄范围了（我是一页不联网的本地知识库，不是万能 AI）。要不咱换个方向——下面这几个我保证答得上来。"),
+      answer:t("js.fallback","这题我暂时接不住（大模型没连上，本地小抄里也没记）。要不咱换个方向——下面这几个我保证答得上来。"),
       followups:tList("js.fallbackFollowups",["你是谁？","你最近在做什么？","你会做什么？","怎么联系你？"])
     };
     // 2. 重开对话：换语言前已经答过的内容不翻译，那是访客自己问出来的记录，
